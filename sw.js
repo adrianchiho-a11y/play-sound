@@ -1,11 +1,21 @@
-const CACHE_NAME = "sound-play-v1";
+const CACHE_NAME = "sound-play-v2";
 const FILES_TO_CACHE = [
   "./",
   "./index.html",
   "./manifest.json",
   "./icon.svg",
-  "./Eat.mp3",
+  "./Aaden.mp3",
+  "./Adrian.mp3",
   "./Almost.mp3",
+  "./Come%20down.mp3",
+  "./Eat%20fruit.mp3",
+  "./Eat.mp3",
+  "./Felix.mp3",
+  "./Mom.mp3",
+  "./Off%20device.mp3",
+  "./Shower.mp3",
+  "./Soon.mp3",
+  "./Unknown.mp3",
   "./Water.mp3"
 ];
 
