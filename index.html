@@ -3,6 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Sound Play">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon.svg">
   <title>Sound Play</title>
   <style>
     body {
@@ -17,12 +23,7 @@
       color: #000;
       font-family: Arial, sans-serif;
     }
-
-    h1 {
-      margin: 0 0 10px;
-      font-size: 36px;
-    }
-
+    h1 { margin: 0 0 10px; font-size: 36px; }
     button {
       min-width: 150px;
       padding: 12px 24px;
@@ -33,10 +34,8 @@
       font-size: 18px;
       cursor: pointer;
     }
-
-    button:hover {
-      background: #f0f0f0;
-    }
+    button:hover { background: #f0f0f0; }
+    #installButton { margin-top: 12px; }
   </style>
 </head>
 <body>
@@ -45,6 +44,7 @@
   <button type="button" onclick="playSound('Eat')">Eat</button>
   <button type="button" onclick="playSound('Almost')">Almost</button>
   <button type="button" onclick="playSound('Water')">Water</button>
+  <button type="button" id="installButton" hidden>Install Sound Play</button>
 
   <script>
     const sounds = {
@@ -57,8 +57,42 @@
       const sound = sounds[name];
       sound.pause();
       sound.currentTime = 0;
-      sound.play().catch(error => {
-        console.error("Could not play sound:", error);
+      sound.play().catch(error => console.error("Could not play sound:", error));
+    }
+
+    const installButton = document.getElementById("installButton");
+    let installPrompt = null;
+    const isInstalled = window.matchMedia("(display-mode: standalone)").matches ||
+      window.navigator.standalone === true;
+
+    if (!isInstalled) installButton.hidden = false;
+
+    window.addEventListener("beforeinstallprompt", event => {
+      event.preventDefault();
+      installPrompt = event;
+      installButton.textContent = "Install Sound Play";
+    });
+
+    installButton.addEventListener("click", async () => {
+      if (installPrompt) {
+        installPrompt.prompt();
+        await installPrompt.userChoice;
+        installPrompt = null;
+        return;
+      }
+
+      alert("To install Sound Play:\n\nOn iPhone/iPad: tap Share, then Add to Home Screen.\n\nOn Android or desktop: open your browser menu and choose Install app or Add to Home screen.");
+    });
+
+    window.addEventListener("appinstalled", () => {
+      installButton.hidden = true;
+    });
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(error =>
+          console.error("Service worker registration failed:", error)
+        );
       });
     }
   </script>
