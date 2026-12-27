@@ -14,17 +14,28 @@
     body {
       margin: 0;
       min-height: 100vh;
+      padding: 32px 16px;
+      box-sizing: border-box;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 18px;
+      gap: 14px;
       background: #fff;
       color: #000;
       font-family: Arial, sans-serif;
     }
-    h1 { margin: 0 0 10px; font-size: 36px; }
+    h1 { margin: 0 0 12px; font-size: 36px; }
+    #soundButtons {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      max-width: 320px;
+    }
     button {
+      width: 100%;
       min-width: 150px;
       padding: 12px 24px;
       border: 1px solid #000;
@@ -35,30 +46,47 @@
       cursor: pointer;
     }
     button:hover { background: #f0f0f0; }
-    #installButton { margin-top: 12px; }
+    #installButton { margin-top: 12px; max-width: 320px; }
   </style>
 </head>
 <body>
   <h1>Sound Play</h1>
-
-  <button type="button" onclick="playSound('Eat')">Eat</button>
-  <button type="button" onclick="playSound('Almost')">Almost</button>
-  <button type="button" onclick="playSound('Water')">Water</button>
+  <div id="soundButtons" aria-label="Sound buttons"></div>
   <button type="button" id="installButton" hidden>Install Sound Play</button>
 
   <script>
-    const sounds = {
-      Eat: new Audio("./Eat.mp3"),
-      Almost: new Audio("./Almost.mp3"),
-      Water: new Audio("./Water.mp3")
-    };
+    // Keep this list in sync with the MP3 files in the repository root.
+    const soundFiles = [
+      "Aaden.mp3",
+      "Adrian.mp3",
+      "Almost.mp3",
+      "Come down.mp3",
+      "Eat fruit.mp3",
+      "Eat.mp3",
+      "Felix.mp3",
+      "Mom.mp3",
+      "Off device.mp3",
+      "Shower.mp3",
+      "Soon.mp3",
+      "Unknown.mp3",
+      "Water.mp3"
+    ];
 
-    function playSound(name) {
-      const sound = sounds[name];
-      sound.pause();
-      sound.currentTime = 0;
-      sound.play().catch(error => console.error("Could not play sound:", error));
-    }
+    const soundButtons = document.getElementById("soundButtons");
+    const player = new Audio();
+
+    soundFiles.forEach(fileName => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = fileName.replace(/\.mp3$/i, "");
+      button.addEventListener("click", () => {
+        player.pause();
+        player.currentTime = 0;
+        player.src = "./" + encodeURIComponent(fileName);
+        player.play().catch(error => console.error("Could not play sound:", error));
+      });
+      soundButtons.appendChild(button);
+    });
 
     const installButton = document.getElementById("installButton");
     let installPrompt = null;
@@ -81,7 +109,7 @@
         return;
       }
 
-      alert("To install Sound Play:\n\nOn iPhone/iPad: tap Share, then Add to Home Screen.\n\nOn Android or desktop: open your browser menu and choose Install app or Add to Home screen.");
+      alert("To install Sound Play:\\n\\nOn iPhone/iPad: tap Share, then Add to Home Screen.\\n\\nOn Android or desktop: open your browser menu and choose Install app or Add to Home screen.");
     });
 
     window.addEventListener("appinstalled", () => {
