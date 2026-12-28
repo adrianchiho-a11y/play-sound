@@ -1,4 +1,4 @@
-const CACHE_NAME = "sound-play-v6";
+const CACHE_NAME = "sound-play-v7";
 const FILES_TO_CACHE = [
   "./",
   "./index.html",
