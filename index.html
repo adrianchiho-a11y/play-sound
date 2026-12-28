@@ -202,7 +202,10 @@
       player.src = "./" + encodeURIComponent(data.items[index]);
       updateStatus();
       renderQueue();
-      player.play().catch(error => {
+      player.play().then(() => {
+        // Refresh the queue after playback starts so the current sound gets its blue outline.
+        renderQueue();
+      }).catch(error => {
         console.error("Could not play sound:", error);
         if (mode === "quick") quick.playing = false;
         nowPlaying.textContent = "Couldn't play " + soundName(data.items[index]);
