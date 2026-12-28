@@ -26,7 +26,8 @@
       font-family: Arial, sans-serif;
     }
     h1 { margin: 0 0 12px; font-size: 36px; }
-    #soundButtons {
+    h2 { margin: 8px 0 0; font-size: 22px; }
+    #soundButtons, #sentenceQueue {
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -46,12 +47,33 @@
       cursor: pointer;
     }
     button:hover { background: #f0f0f0; }
+    #sentenceQueue button {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      text-align: left;
+    }
+    #sentenceQueue button::after {
+      content: "Tap to remove";
+      font-size: 12px;
+      color: #666;
+      margin-left: 12px;
+      white-space: nowrap;
+    }
+    #queueEmpty { margin: 0; color: #666; font-size: 14px; }
+    #nowPlaying { margin: 0; color: #555; font-size: 14px; }
     #installButton { margin-top: 12px; max-width: 320px; }
   </style>
 </head>
 <body>
   <h1>Sound Play</h1>
   <div id="soundButtons" aria-label="Sound buttons"></div>
+
+  <h2>Sentences</h2>
+  <p id="nowPlaying" aria-live="polite">Nothing playing</p>
+  <div id="sentenceQueue" aria-label="Waiting line"></div>
+  <p id="queueEmpty">Your waiting line is empty.</p>
+
   <button type="button" id="installButton" hidden>Install Sound Play</button>
 
   <script>
@@ -73,20 +95,82 @@
     ];
 
     const soundButtons = document.getElementById("soundButtons");
+    const sentenceQueue = document.getElementById("sentenceQueue");
+    const queueEmpty = document.getElementById("queueEmpty");
+    const nowPlaying = document.getElementById("nowPlaying");
     const player = new Audio();
+    const waitingLine = [];
+    let currentFile = null;
+
+    function soundName(fileName) {
+      return fileName.replace(/\.mp3$/i, "");
+    }
+
+    function renderQueue() {
+      sentenceQueue.replaceChildren();
+      queueEmpty.hidden = waitingLine.length > 0;
+
+      waitingLine.forEach((fileName, index) => {
+        const item = document.createElement("button");
+        item.type = "button";
+        item.textContent = soundName(fileName);
+        item.title = "Tap to remove from the waiting line";
+        item.setAttribute("aria-label", "Remove " + soundName(fileName) + " from waiting line");
+        item.addEventListener("click", () => {
+          waitingLine.splice(index, 1);
+          renderQueue();
+        });
+        sentenceQueue.appendChild(item);
+      });
+    }
+
+    function playNext() {
+      if (waitingLine.length === 0) {
+        currentFile = null;
+        nowPlaying.textContent = "Nothing playing";
+        return;
+      }
+
+      currentFile = waitingLine.shift();
+      renderQueue();
+      nowPlaying.textContent = "Playing: " + soundName(currentFile);
+      player.src = "./" + encodeURIComponent(currentFile);
+      player.play().catch(error => {
+        console.error("Could not play sound:", error);
+        nowPlaying.textContent = "Couldn't play " + soundName(currentFile);
+        currentFile = null;
+        playNext();
+      });
+    }
+
+    function addSound(fileName) {
+      if (player.paused && !currentFile) {
+        waitingLine.push(fileName);
+        playNext();
+      } else {
+        waitingLine.push(fileName);
+        renderQueue();
+      }
+    }
+
+    player.addEventListener("ended", playNext);
+    player.addEventListener("error", () => {
+      if (currentFile) {
+        console.error("Audio file failed:", currentFile);
+        currentFile = null;
+        playNext();
+      }
+    });
 
     soundFiles.forEach(fileName => {
       const button = document.createElement("button");
       button.type = "button";
-      button.textContent = fileName.replace(/\.mp3$/i, "");
-      button.addEventListener("click", () => {
-        player.pause();
-        player.currentTime = 0;
-        player.src = "./" + encodeURIComponent(fileName);
-        player.play().catch(error => console.error("Could not play sound:", error));
-      });
+      button.textContent = soundName(fileName);
+      button.addEventListener("click", () => addSound(fileName));
       soundButtons.appendChild(button);
     });
+
+    renderQueue();
 
     const installButton = document.getElementById("installButton");
     let installPrompt = null;
