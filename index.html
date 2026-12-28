@@ -264,6 +264,22 @@
       if (playbackMode === null) return;
       const mode = playbackMode;
       const data = mode === "quick" ? quick : sentences[Number(mode)];
+
+      if (mode === "quick") {
+        // Remove each quick-play sound as soon as it finishes.
+        data.items.splice(data.index, 1);
+        if (data.index < data.items.length) {
+          playItem(mode, data.index);
+        } else {
+          data.index = -1;
+          data.playing = false;
+          playbackMode = null;
+          renderQueue();
+          updateStatus();
+        }
+        return;
+      }
+
       playItem(mode, data.index + 1);
     });
 
