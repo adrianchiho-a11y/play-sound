@@ -11,217 +11,105 @@
   <link rel="apple-touch-icon" href="./icon.svg">
   <title>Sound Play</title>
   <style>
+    * { box-sizing: border-box; }
     body {
-      margin: 0;
-      min-height: 100vh;
-      padding: 32px 16px;
-      box-sizing: border-box;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      background: #fff;
-      color: #000;
-      font-family: Arial, sans-serif;
+      margin: 0; min-height: 100vh; padding: 28px 16px 44px;
+      display: flex; flex-direction: column; align-items: center; gap: 16px;
+      background: linear-gradient(180deg, #f8f9ff 0%, #fff 55%);
+      color: #171923; font-family: Arial, sans-serif;
     }
-    h1 { margin: 0 0 12px; font-size: 36px; }
-    h2 { margin: 8px 0 0; font-size: 22px; }
+    h1 { margin: 0; font-size: clamp(30px, 7vw, 40px); letter-spacing: -1.5px; }
+    .subtitle { margin: -8px 0 4px; color: #777b89; font-size: 14px; }
+    #tabs {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px; width: 100%; max-width: 520px; padding: 6px;
+      background: #eceef5; border-radius: 15px;
+    }
+    .tab {
+      min-width: 0; padding: 12px 5px; border: 0; border-radius: 10px;
+      background: transparent; color: #626777; font-size: clamp(12px, 3vw, 15px);
+      font-weight: 700; transition: background .2s, color .2s, transform .15s;
+    }
+    .tab.active { background: #fff; color: #171923; box-shadow: 0 2px 8px #20243a18; }
     #soundButtons, #sentenceQueue {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 12px;
-      width: 100%;
-      max-width: 320px;
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+      width: 100%; max-width: 420px;
     }
     .soundCategory {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-      width: 100%;
-      margin-bottom: 10px;
+      display: flex; flex-direction: column; align-items: center; gap: 9px;
+      width: 100%; padding: 15px; margin-bottom: 2px;
+      background: #fff; border: 1px solid #eceef3; border-radius: 16px;
+      box-shadow: 0 4px 16px #20243a08;
     }
-    .soundCategory h2 { margin: 8px 0 2px; }
+    .soundCategory h2 { align-self: flex-start; margin: 0 0 3px; font-size: 16px; color: #747989; }
     button {
-      width: 100%;
-      min-width: 150px;
-      padding: 12px 24px;
-      border: 1px solid #000;
-      border-radius: 6px;
-      background: #fff;
-      color: #000;
-      font-size: 18px;
-      cursor: pointer;
+      width: 100%; min-width: 0; padding: 13px 20px;
+      border: 1px solid #e0e3eb; border-radius: 11px;
+      background: #fff; color: #202331; font-size: 17px; font-weight: 600;
+      cursor: pointer; transition: transform .16s cubic-bezier(.2,.8,.2,1), background .16s, box-shadow .16s;
+      -webkit-tap-highlight-color: transparent;
     }
-    button:hover { background: #f0f0f0; }
+    button:hover { background: #f6f7fb; box-shadow: 0 3px 10px #20243a10; }
+    button:active { transform: scale(.94); }
+    .soundCategory button { border-color: #eaecf2; }
+    #sentencePanel {
+      width: 100%; max-width: 480px; padding: 18px;
+      border: 1px solid #e8eaf1; border-radius: 18px;
+      background: #fff; box-shadow: 0 8px 28px #20243a0b;
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+    }
+    #panelTitle { margin: 0; font-size: 21px; }
+    #nowPlaying { margin: 0; min-height: 18px; color: #747989; font-size: 13px; text-align: center; }
+    #playPauseButton { max-width: 100%; border: 0; background: #202331; color: #fff; font-weight: 700; }
+    #playPauseButton:hover { background: #35394a; }
+    #playPauseButton:disabled { opacity: .35; cursor: not-allowed; }
+    #sentenceQueue { gap: 8px; }
     #sentenceQueue button {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      text-align: left;
+      display: flex; justify-content: space-between; align-items: center;
+      text-align: left; background: #f7f8fc; border-color: #edf0f5;
     }
     #sentenceQueue button::after {
-      content: "Tap to remove";
-      font-size: 12px;
-      color: #666;
-      margin-left: 12px;
-      white-space: nowrap;
+      content: "Remove"; font-size: 11px; color: #9296a3; margin-left: 12px; white-space: nowrap;
     }
-    #queueEmpty { margin: 0; color: #666; font-size: 14px; }
-    #nowPlaying { margin: 0; color: #555; font-size: 14px; }
-    #playPauseButton { max-width: 320px; background: #111; color: #fff; font-weight: bold; }
-    #playPauseButton:disabled { opacity: .4; cursor: not-allowed; }
-    #sentenceQueue button.current { border-width: 2px; background: #ededed; font-weight: bold; }
-    #installButton { margin-top: 12px; max-width: 320px; }
+    #sentenceQueue button.current { border-color: #8b91ff; background: #f0f1ff; }
+    #queueEmpty { margin: 0; color: #999daa; font-size: 13px; }
+    #installButton { margin-top: 4px; max-width: 420px; }
+    @keyframes pop { 0% { transform: scale(1); } 45% { transform: scale(1.08); } 100% { transform: scale(1); } }
+    button.pop { animation: pop .28s ease-out; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
   </style>
 </head>
 <body>
   <h1>Sound Play</h1>
+  <p class="subtitle">Build a sentence or play sounds instantly</p>
+
+  <nav id="tabs" aria-label="Sound Play tabs">
+    <button class="tab active" type="button" data-tab="0">Sentence 1</button>
+    <button class="tab" type="button" data-tab="1">Sentence 2</button>
+    <button class="tab" type="button" data-tab="2">Sentence 3</button>
+    <button class="tab" type="button" data-tab="quick">Quick play</button>
+  </nav>
+
   <div id="soundButtons" aria-label="Sound buttons"></div>
 
-  <h2>Sentences</h2>
-  <p id="nowPlaying" aria-live="polite">Build your sentence, then press Play.</p>
-  <button type="button" id="playPauseButton" disabled>Play sentence</button>
-  <div id="sentenceQueue" aria-label="Waiting line"></div>
-  <p id="queueEmpty">Your waiting line is empty.</p>
+  <section id="sentencePanel" aria-live="polite">
+    <h2 id="panelTitle">Sentence 1</h2>
+    <p id="nowPlaying">Add sounds to build your sentence.</p>
+    <button type="button" id="playPauseButton" disabled>▶ Play sentence</button>
+    <div id="sentenceQueue" aria-label="Sentence sounds"></div>
+    <p id="queueEmpty">Your sentence is empty. Tap sounds above to add them.</p>
+  </section>
 
   <button type="button" id="installButton" hidden>Install Sound Play</button>
 
   <script>
     // Keep this list in sync with the MP3 files in the repository root.
     const soundFiles = [
-      "Aaden.mp3",
-      "Adrian.mp3",
-      "And.mp3",
-      "Almost.mp3",
-      "Come down.mp3",
-      "Come up.mp3",
-      "Eat fruit.mp3",
-      "Eat.mp3",
-      "Faster.mp3",
-      "Felix.mp3",
-      "Gobby.mp3",
-      "Now.mp3",
-      "Or.mp3",
-      "Off device.mp3",
-      "Shower.mp3",
-      "Soon.mp3",
-      "Unknown.mp3",
-      "Water.mp3"
+      "Aaden.mp3", "Adrian.mp3", "And.mp3", "Almost.mp3",
+      "Come down.mp3", "Come up.mp3", "Eat fruit.mp3", "Eat.mp3",
+      "Faster.mp3", "Felix.mp3", "Gobby.mp3", "Now.mp3", "Or.mp3",
+      "Off device.mp3", "Shower.mp3", "Soon.mp3", "Unknown.mp3", "Water.mp3"
     ];
-
-    const soundButtons = document.getElementById("soundButtons");
-    const sentenceQueue = document.getElementById("sentenceQueue");
-    const queueEmpty = document.getElementById("queueEmpty");
-    const nowPlaying = document.getElementById("nowPlaying");
-    const playPauseButton = document.getElementById("playPauseButton");
-    const player = new Audio();
-    const sentence = [];
-    let currentIndex = -1;
-
-    function soundName(fileName) {
-      return fileName.replace(/\.mp3$/i, "");
-    }
-
-    function renderQueue() {
-      sentenceQueue.replaceChildren();
-      queueEmpty.hidden = sentence.length > 0;
-      playPauseButton.disabled = sentence.length === 0;
-
-      sentence.forEach((fileName, index) => {
-        const item = document.createElement("button");
-        item.type = "button";
-        item.textContent = (index + 1) + ". " + soundName(fileName);
-        item.title = "Tap to remove this word from your sentence";
-        if (index === currentIndex && !player.paused) item.classList.add("current");
-        item.setAttribute("aria-label", "Remove " + soundName(fileName) + " from sentence");
-        item.addEventListener("click", () => {
-          if (index === currentIndex) {
-            player.pause();
-            player.currentTime = 0;
-            currentIndex = -1;
-            nowPlaying.textContent = "Removed " + soundName(fileName) + ". Press Play to start your sentence.";
-            playPauseButton.textContent = "Play sentence";
-          } else if (index < currentIndex) {
-            currentIndex--;
-          }
-          sentence.splice(index, 1);
-          if (sentence.length === 0) {
-            player.pause();
-            currentIndex = -1;
-            nowPlaying.textContent = "Build your sentence, then press Play.";
-            playPauseButton.textContent = "Play sentence";
-          }
-          renderQueue();
-        });
-        sentenceQueue.appendChild(item);
-      });
-    }
-
-    function playIndex(index) {
-      if (index >= sentence.length) {
-        currentIndex = -1;
-        player.pause();
-        player.currentTime = 0;
-        nowPlaying.textContent = "Sentence finished!";
-        playPauseButton.textContent = "Play sentence";
-        renderQueue();
-        return;
-      }
-
-      currentIndex = index;
-      player.src = "./" + encodeURIComponent(sentence[currentIndex]);
-      nowPlaying.textContent = "Playing: " + soundName(sentence[currentIndex]);
-      playPauseButton.textContent = "Pause sentence";
-      renderQueue();
-      player.play().catch(error => {
-        console.error("Could not play sound:", error);
-        nowPlaying.textContent = "Couldn't play " + soundName(sentence[currentIndex]);
-        playPauseButton.textContent = "Play sentence";
-      });
-    }
-
-    function addSound(fileName) {
-      sentence.push(fileName);
-      nowPlaying.textContent = "Added " + soundName(fileName) + ". Your sentence has " + sentence.length + " sound(s).";
-      renderQueue();
-    }
-
-    playPauseButton.addEventListener("click", () => {
-      if (sentence.length === 0) return;
-
-      if (!player.paused) {
-        player.pause();
-        playPauseButton.textContent = "Resume sentence";
-        nowPlaying.textContent = "Paused: " + (currentIndex >= 0 ? soundName(sentence[currentIndex]) : "sentence");
-        renderQueue();
-        return;
-      }
-
-      if (currentIndex >= 0 && player.src) {
-        player.play().then(() => {
-          playPauseButton.textContent = "Pause sentence";
-          nowPlaying.textContent = "Playing: " + soundName(sentence[currentIndex]);
-          renderQueue();
-        }).catch(error => console.error("Could not resume sentence:", error));
-      } else {
-        playIndex(0);
-      }
-    });
-
-    player.addEventListener("ended", () => {
-      if (currentIndex >= 0) playIndex(currentIndex + 1);
-    });
-
-    player.addEventListener("error", () => {
-      if (currentIndex >= 0) {
-        console.error("Audio file failed:", sentence[currentIndex]);
-        nowPlaying.textContent = "Couldn't play " + soundName(sentence[currentIndex]);
-        playPauseButton.textContent = "Play sentence";
-      }
-    });
 
     const categories = [
       { name: "Names", files: ["Adrian.mp3", "Aaden.mp3", "Gobby.mp3", "Felix.mp3"] },
@@ -230,66 +118,223 @@
       { name: "Other", files: ["Soon.mp3", "Unknown.mp3", "Now.mp3", "Faster.mp3", "And.mp3", "Or.mp3"] }
     ];
 
+    const soundButtons = document.getElementById("soundButtons");
+    const sentenceQueue = document.getElementById("sentenceQueue");
+    const queueEmpty = document.getElementById("queueEmpty");
+    const nowPlaying = document.getElementById("nowPlaying");
+    const playPauseButton = document.getElementById("playPauseButton");
+    const panelTitle = document.getElementById("panelTitle");
+    const player = new Audio();
+
+    const sentences = [0, 1, 2].map(() => ({ items: [], index: -1, paused: true }));
+    const quick = { items: [], index: -1, playing: false };
+    let activeTab = "0";
+    let playbackMode = null;
+
+    function soundName(fileName) { return fileName.replace(/\.mp3$/i, ""); }
+    function activeSentence() { return sentences[Number(activeTab)]; }
+    function isQuick() { return activeTab === "quick"; }
+
+    function renderQueue() {
+      const data = isQuick() ? quick : activeSentence();
+      sentenceQueue.replaceChildren();
+      queueEmpty.hidden = data.items.length > 0;
+      playPauseButton.hidden = isQuick();
+      playPauseButton.disabled = data.items.length === 0;
+
+      data.items.forEach((fileName, index) => {
+        const item = document.createElement("button");
+        item.type = "button";
+        item.textContent = (index + 1) + ". " + soundName(fileName);
+        item.title = isQuick() ? "Remove from quick-play line" : "Remove from sentence";
+        if (playbackMode === activeTab && index === data.index && !player.paused) item.classList.add("current");
+        item.addEventListener("click", () => {
+          if (playbackMode === activeTab && index === data.index) {
+            player.pause();
+            player.currentTime = 0;
+            data.index = -1;
+            playbackMode = null;
+          } else if (index < data.index) {
+            data.index--;
+          }
+          data.items.splice(index, 1);
+          if (data.items.length === 0) {
+            data.index = -1;
+            if (playbackMode === activeTab) { player.pause(); playbackMode = null; }
+          }
+          renderQueue();
+          updateStatus();
+        });
+        sentenceQueue.appendChild(item);
+      });
+    }
+
+    function updateStatus() {
+      const data = isQuick() ? quick : activeSentence();
+      if (isQuick()) {
+        nowPlaying.textContent = quick.playing ? "Quick play is playing" : "Tap a sound to play it right away.";
+      } else if (playbackMode === activeTab && !player.paused) {
+        nowPlaying.textContent = "Playing: " + soundName(data.items[data.index] || "");
+      } else if (data.index >= 0 && player.paused) {
+        nowPlaying.textContent = "Paused: " + soundName(data.items[data.index] || "");
+      } else if (data.items.length) {
+        nowPlaying.textContent = data.items.length + " sound(s) in your sentence. Ready when you are!";
+      } else {
+        nowPlaying.textContent = "Add sounds to build your sentence.";
+      }
+      playPauseButton.textContent = data.index >= 0 && player.paused && playbackMode === activeTab
+        ? "▶ Resume sentence" : "▶ Play sentence";
+    }
+
+    function playItem(mode, index) {
+      const data = mode === "quick" ? quick : sentences[Number(mode)];
+      if (index >= data.items.length) {
+        data.index = -1;
+        if (mode === "quick") quick.playing = false;
+        if (playbackMode === mode) playbackMode = null;
+        updateStatus();
+        renderQueue();
+        return;
+      }
+      data.index = index;
+      playbackMode = mode;
+      if (mode === "quick") quick.playing = true;
+      player.src = "./" + encodeURIComponent(data.items[index]);
+      updateStatus();
+      renderQueue();
+      player.play().catch(error => {
+        console.error("Could not play sound:", error);
+        if (mode === "quick") quick.playing = false;
+        nowPlaying.textContent = "Couldn't play " + soundName(data.items[index]);
+        playbackMode = null;
+        renderQueue();
+      });
+    }
+
+    function addSound(fileName) {
+      const data = isQuick() ? quick : activeSentence();
+      data.items.push(fileName);
+      if (isQuick()) {
+        if (playbackMode !== "quick" || player.paused) playItem("quick", data.index < 0 ? 0 : data.index + 1);
+      }
+      renderQueue();
+      updateStatus();
+    }
+
+    function switchTab(nextTab) {
+      if (nextTab === activeTab) return;
+      if (playbackMode !== null && playbackMode !== "quick" && playbackMode === activeTab && !player.paused) {
+        player.pause();
+        sentences[Number(activeTab)].paused = true;
+      }
+      if (playbackMode === "quick" && !player.paused) {
+        player.pause();
+        quick.playing = false;
+      }
+      activeTab = nextTab;
+      document.querySelectorAll(".tab").forEach(tab => tab.classList.toggle("active", tab.dataset.tab === nextTab));
+      panelTitle.textContent = isQuick() ? "Quick play" : "Sentence " + (Number(nextTab) + 1);
+      queueEmpty.textContent = isQuick() ? "Quick play line is empty. Tap any sound to play it." : "Your sentence is empty. Tap sounds above to add them.";
+      if (playbackMode === nextTab && player.paused) {
+        // Keep the current sound ready to resume in this tab.
+      } else if (playbackMode !== nextTab) {
+        playbackMode = null;
+      }
+      renderQueue();
+      updateStatus();
+    }
+
+    playPauseButton.addEventListener("click", () => {
+      if (isQuick()) return;
+      const data = activeSentence();
+      if (!data.items.length) return;
+      if (playbackMode === activeTab && !player.paused) {
+        player.pause();
+        updateStatus();
+        renderQueue();
+      } else if (playbackMode === activeTab && data.index >= 0) {
+        player.play().then(() => { updateStatus(); renderQueue(); })
+          .catch(error => console.error("Could not resume sentence:", error));
+      } else {
+        playItem(activeTab, 0);
+      }
+    });
+
+    player.addEventListener("ended", () => {
+      if (playbackMode === null) return;
+      const mode = playbackMode;
+      const data = mode === "quick" ? quick : sentences[Number(mode)];
+      playItem(mode, data.index + 1);
+    });
+
+    player.addEventListener("error", () => {
+      if (playbackMode === null) return;
+      const mode = playbackMode;
+      const data = mode === "quick" ? quick : sentences[Number(mode)];
+      const next = data.index + 1;
+      if (next < data.items.length) playItem(mode, next);
+      else {
+        playbackMode = null;
+        if (mode === "quick") quick.playing = false;
+        nowPlaying.textContent = "Couldn't play that sound.";
+        renderQueue();
+      }
+    });
+
     categories.forEach(category => {
       const section = document.createElement("section");
       section.className = "soundCategory";
-
       const heading = document.createElement("h2");
       heading.textContent = category.name;
       section.appendChild(heading);
-
       category.files.forEach(fileName => {
         if (!soundFiles.includes(fileName)) return;
         const button = document.createElement("button");
         button.type = "button";
         button.textContent = soundName(fileName);
-        button.addEventListener("click", () => addSound(fileName));
+        button.addEventListener("click", () => {
+          button.classList.remove("pop");
+          void button.offsetWidth;
+          button.classList.add("pop");
+          addSound(fileName);
+        });
         section.appendChild(button);
       });
-
       soundButtons.appendChild(section);
     });
 
+    document.querySelectorAll(".tab").forEach(tab => {
+      tab.addEventListener("click", () => switchTab(tab.dataset.tab));
+    });
+
     renderQueue();
+    updateStatus();
 
     const installButton = document.getElementById("installButton");
     let installPrompt = null;
     const isInstalled = window.matchMedia("(display-mode: standalone)").matches ||
       window.navigator.standalone === true;
-
     if (!isInstalled) installButton.hidden = false;
-
     window.addEventListener("beforeinstallprompt", event => {
       event.preventDefault();
       installPrompt = event;
-      installButton.textContent = "Install Sound Play";
     });
-
     installButton.addEventListener("click", async () => {
       if (installPrompt) {
         installPrompt.prompt();
         await installPrompt.userChoice;
         installPrompt = null;
-        return;
+      } else {
+        alert("To install Sound Play:\\n\\nOn iPhone/iPad: tap Share, then Add to Home Screen.\\n\\nOn Android or desktop: open your browser menu and choose Install app or Add to Home screen.");
       }
-
-      alert("To install Sound Play:\\n\\nOn iPhone/iPad: tap Share, then Add to Home Screen.\\n\\nOn Android or desktop: open your browser menu and choose Install app or Add to Home screen.");
     });
-
-    window.addEventListener("appinstalled", () => {
-      installButton.hidden = true;
-    });
+    window.addEventListener("appinstalled", () => { installButton.hidden = true; });
 
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").then(registration => {
-          // Check GitHub Pages for a newer app version whenever the page opens.
-          return registration.update();
-        }).catch(error =>
-          console.error("Service worker registration/update failed:", error)
-        );
+        navigator.serviceWorker.register("./sw.js").then(registration => registration.update())
+          .catch(error => console.error("Service worker registration/update failed:", error));
       });
     }
   </script>
 </body>
-</html>
