@@ -233,8 +233,11 @@
 
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(error =>
-          console.error("Service worker registration failed:", error)
+        navigator.serviceWorker.register("./sw.js").then(registration => {
+          // Check GitHub Pages for a newer app version whenever the page opens.
+          return registration.update();
+        }).catch(error =>
+          console.error("Service worker registration/update failed:", error)
         );
       });
     }
