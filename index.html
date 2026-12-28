@@ -63,6 +63,8 @@
     #playPauseButton { max-width: 100%; border: 0; background: #202331; color: #fff; font-weight: 700; }
     #playPauseButton:hover { background: #35394a; }
     #playPauseButton:disabled { opacity: .35; cursor: not-allowed; }
+    #loopOption { display: flex; align-items: center; gap: 9px; align-self: flex-start; color: #555b6d; font-size: 14px; font-weight: 600; cursor: pointer; }
+    #loopOption input { width: 17px; height: 17px; accent-color: #5865e8; cursor: pointer; }
     #sentenceQueue { gap: 8px; }
     #sentenceQueue button {
       display: flex; justify-content: space-between; align-items: center;
@@ -96,6 +98,7 @@
     <h2 id="panelTitle">Sentence 1</h2>
     <p id="nowPlaying">Add sounds to build your sentence.</p>
     <button type="button" id="playPauseButton" disabled>▶ Play sentence</button>
+    <label id="loopOption" class="loop-option"><input type="checkbox" id="loopCheckbox"> Loop sentence</label>
     <div id="sentenceQueue" aria-label="Sentence sounds"></div>
     <p id="queueEmpty">Your sentence is empty. Tap sounds above to add them.</p>
   </section>
@@ -123,10 +126,12 @@
     const queueEmpty = document.getElementById("queueEmpty");
     const nowPlaying = document.getElementById("nowPlaying");
     const playPauseButton = document.getElementById("playPauseButton");
+    const loopOption = document.getElementById("loopOption");
+    const loopCheckbox = document.getElementById("loopCheckbox");
     const panelTitle = document.getElementById("panelTitle");
     const player = new Audio();
 
-    const sentences = [0, 1, 2].map(() => ({ items: [], index: -1, paused: true }));
+    const sentences = [0, 1, 2].map(() => ({ items: [], index: -1, paused: true, loop: false }));
     const quick = { items: [], index: -1, playing: false };
     let activeTab = "0";
     let playbackMode = null;
@@ -141,13 +146,15 @@
       queueEmpty.hidden = data.items.length > 0;
       playPauseButton.hidden = isQuick();
       playPauseButton.disabled = data.items.length === 0;
+      loopOption.hidden = isQuick();
+      loopCheckbox.checked = !isQuick() && data.loop;
 
       data.items.forEach((fileName, index) => {
         const item = document.createElement("button");
         item.type = "button";
         item.textContent = (index + 1) + ". " + soundName(fileName);
         item.title = isQuick() ? "Remove from quick-play line" : "Remove from sentence";
-        if (playbackMode === activeTab && index === data.index && !player.paused) item.classList.add("current");
+        if (playbackMode === activeTab && index === data.index) item.classList.add("current");
         item.addEventListener("click", () => {
           if (playbackMode === activeTab && index === data.index) {
             player.pause();
@@ -247,6 +254,10 @@
       updateStatus();
     }
 
+    loopCheckbox.addEventListener("change", () => {
+      if (!isQuick()) activeSentence().loop = loopCheckbox.checked;
+    });
+
     playPauseButton.addEventListener("click", () => {
       if (isQuick()) return;
       const data = activeSentence();
@@ -283,7 +294,15 @@
         return;
       }
 
-      playItem(mode, data.index + 1);
+      if (data.loop && data.items.length > 0) {
+        playItem(mode, 0);
+      } else {
+        playItem(mode, data.index + 1);
+      }
+    });
+
+    player.addEventListener("playing", () => {
+      renderQueue();
     });
 
     player.addEventListener("error", () => {
