@@ -35,6 +35,15 @@
       width: 100%;
       max-width: 320px;
     }
+    .soundCategory {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      margin-bottom: 10px;
+    }
+    .soundCategory h2 { margin: 8px 0 2px; }
     button {
       width: 100%;
       min-width: 150px;
@@ -162,12 +171,31 @@
       }
     });
 
-    soundFiles.forEach(fileName => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = soundName(fileName);
-      button.addEventListener("click", () => addSound(fileName));
-      soundButtons.appendChild(button);
+    const categories = [
+      { name: "Names", files: ["Adrian.mp3", "Aaden.mp3", "Mom.mp3", "Felix.mp3"] },
+      { name: "Food", files: ["Almost.mp3", "Eat.mp3", "Water.mp3", "Eat fruit.mp3"] },
+      { name: "Do stuff", files: ["Shower.mp3", "Off device.mp3"] },
+      { name: "Other", files: ["Come down.mp3", "Soon.mp3", "Unknown.mp3"] }
+    ];
+
+    categories.forEach(category => {
+      const section = document.createElement("section");
+      section.className = "soundCategory";
+
+      const heading = document.createElement("h2");
+      heading.textContent = category.name;
+      section.appendChild(heading);
+
+      category.files.forEach(fileName => {
+        if (!soundFiles.includes(fileName)) return;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = soundName(fileName);
+        button.addEventListener("click", () => addSound(fileName));
+        section.appendChild(button);
+      });
+
+      soundButtons.appendChild(section);
     });
 
     renderQueue();
