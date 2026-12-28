@@ -71,6 +71,9 @@
     }
     #queueEmpty { margin: 0; color: #666; font-size: 14px; }
     #nowPlaying { margin: 0; color: #555; font-size: 14px; }
+    #playPauseButton { max-width: 320px; background: #111; color: #fff; font-weight: bold; }
+    #playPauseButton:disabled { opacity: .4; cursor: not-allowed; }
+    #sentenceQueue button.current { border-width: 2px; background: #ededed; font-weight: bold; }
     #installButton { margin-top: 12px; max-width: 320px; }
   </style>
 </head>
@@ -79,7 +82,8 @@
   <div id="soundButtons" aria-label="Sound buttons"></div>
 
   <h2>Sentences</h2>
-  <p id="nowPlaying" aria-live="polite">Nothing playing</p>
+  <p id="nowPlaying" aria-live="polite">Build your sentence, then press Play.</p>
+  <button type="button" id="playPauseButton" disabled>Play sentence</button>
   <div id="sentenceQueue" aria-label="Waiting line"></div>
   <p id="queueEmpty">Your waiting line is empty.</p>
 
@@ -112,67 +116,110 @@
     const sentenceQueue = document.getElementById("sentenceQueue");
     const queueEmpty = document.getElementById("queueEmpty");
     const nowPlaying = document.getElementById("nowPlaying");
+    const playPauseButton = document.getElementById("playPauseButton");
     const player = new Audio();
-    const waitingLine = [];
-    let currentFile = null;
+    const sentence = [];
+    let currentIndex = -1;
 
     function soundName(fileName) {
-      return fileName.replace(/\.mp3$/i, "");
+      return fileName.replace(/\\.mp3$/i, "");
     }
 
     function renderQueue() {
       sentenceQueue.replaceChildren();
-      queueEmpty.hidden = waitingLine.length > 0;
+      queueEmpty.hidden = sentence.length > 0;
+      playPauseButton.disabled = sentence.length === 0;
 
-      waitingLine.forEach((fileName, index) => {
+      sentence.forEach((fileName, index) => {
         const item = document.createElement("button");
         item.type = "button";
-        item.textContent = soundName(fileName);
-        item.title = "Tap to remove from the waiting line";
-        item.setAttribute("aria-label", "Remove " + soundName(fileName) + " from waiting line");
+        item.textContent = (index + 1) + ". " + soundName(fileName);
+        item.title = "Tap to remove this word from your sentence";
+        if (index === currentIndex && !player.paused) item.classList.add("current");
+        item.setAttribute("aria-label", "Remove " + soundName(fileName) + " from sentence");
         item.addEventListener("click", () => {
-          waitingLine.splice(index, 1);
+          if (index === currentIndex) {
+            player.pause();
+            player.currentTime = 0;
+            currentIndex = -1;
+            nowPlaying.textContent = "Removed " + soundName(fileName) + ". Press Play to start your sentence.";
+            playPauseButton.textContent = "Play sentence";
+          } else if (index < currentIndex) {
+            currentIndex--;
+          }
+          sentence.splice(index, 1);
+          if (sentence.length === 0) {
+            player.pause();
+            currentIndex = -1;
+            nowPlaying.textContent = "Build your sentence, then press Play.";
+            playPauseButton.textContent = "Play sentence";
+          }
           renderQueue();
         });
         sentenceQueue.appendChild(item);
       });
     }
 
-    function playNext() {
-      if (waitingLine.length === 0) {
-        currentFile = null;
-        nowPlaying.textContent = "Nothing playing";
+    function playIndex(index) {
+      if (index >= sentence.length) {
+        currentIndex = -1;
+        player.pause();
+        player.currentTime = 0;
+        nowPlaying.textContent = "Sentence finished!";
+        playPauseButton.textContent = "Play sentence";
+        renderQueue();
         return;
       }
 
-      currentFile = waitingLine.shift();
+      currentIndex = index;
+      player.src = "./" + encodeURIComponent(sentence[currentIndex]);
+      nowPlaying.textContent = "Playing: " + soundName(sentence[currentIndex]);
+      playPauseButton.textContent = "Pause sentence";
       renderQueue();
-      nowPlaying.textContent = "Playing: " + soundName(currentFile);
-      player.src = "./" + encodeURIComponent(currentFile);
       player.play().catch(error => {
         console.error("Could not play sound:", error);
-        nowPlaying.textContent = "Couldn't play " + soundName(currentFile);
-        currentFile = null;
-        playNext();
+        nowPlaying.textContent = "Couldn't play " + soundName(sentence[currentIndex]);
+        playPauseButton.textContent = "Play sentence";
       });
     }
 
     function addSound(fileName) {
-      if (player.paused && !currentFile) {
-        waitingLine.push(fileName);
-        playNext();
-      } else {
-        waitingLine.push(fileName);
-        renderQueue();
-      }
+      sentence.push(fileName);
+      nowPlaying.textContent = "Added " + soundName(fileName) + ". Your sentence has " + sentence.length + " sound(s).";
+      renderQueue();
     }
 
-    player.addEventListener("ended", playNext);
+    playPauseButton.addEventListener("click", () => {
+      if (sentence.length === 0) return;
+
+      if (!player.paused) {
+        player.pause();
+        playPauseButton.textContent = "Resume sentence";
+        nowPlaying.textContent = "Paused: " + (currentIndex >= 0 ? soundName(sentence[currentIndex]) : "sentence");
+        renderQueue();
+        return;
+      }
+
+      if (currentIndex >= 0 && player.src) {
+        player.play().then(() => {
+          playPauseButton.textContent = "Pause sentence";
+          nowPlaying.textContent = "Playing: " + soundName(sentence[currentIndex]);
+          renderQueue();
+        }).catch(error => console.error("Could not resume sentence:", error));
+      } else {
+        playIndex(0);
+      }
+    });
+
+    player.addEventListener("ended", () => {
+      if (currentIndex >= 0) playIndex(currentIndex + 1);
+    });
+
     player.addEventListener("error", () => {
-      if (currentFile) {
-        console.error("Audio file failed:", currentFile);
-        currentFile = null;
-        playNext();
+      if (currentIndex >= 0) {
+        console.error("Audio file failed:", sentence[currentIndex]);
+        nowPlaying.textContent = "Couldn't play " + soundName(sentence[currentIndex]);
+        playPauseButton.textContent = "Play sentence";
       }
     });
 
